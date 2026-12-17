@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #171a20;
+    --panel-2: #1d2128;
+    --line: #2a2f38;
+    --text: #efefef;
+    --text-2: #9c9c9c;
+    --text-3: #6f7480;
+    --accent: #338ced;
+    --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05;
+    --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263;
+    --other: #5b606b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #000; overflow: hidden; }
+  body { font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif; color: var(--text);
+         -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: var(--bg);
+           transform-origin: 0 0; overflow: hidden; }
+  .scene { position: absolute; inset: 0; opacity: 0; }
+  .muted { color: var(--text-2); }
+  .faint { color: var(--text-3); }
+  .num { font-variant-numeric: tabular-nums; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; color: var(--text-2);
+          white-space: nowrap; }
+  .chip i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+  .panel { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+  .ptitle { position: absolute; left: 24px; top: 18px; font-size: 19px; letter-spacing: .04em;
+            text-transform: uppercase; color: var(--text-2); font-weight: 600; }
+  .demo-badge { position: absolute; right: 28px; bottom: 18px; font-size: 16px; color: #d28e05;
+                letter-spacing: .12em; font-weight: 700; z-index: 50; }
+
+  /* INTRO */
+  #intro .kicker { position: absolute; left: 140px; top: 170px; font-size: 26px; letter-spacing: .3em;
+                   color: var(--accent); font-weight: 700; text-transform: uppercase; }
+  #intro h1 { position: absolute; left: 136px; top: 220px; font-size: 128px; font-weight: 800;
+              letter-spacing: -0.03em; line-height: 1; }
+  #intro .range { position: absolute; left: 140px; top: 370px; font-size: 38px; color: var(--text-2); }
+  #intro .stats { position: absolute; left: 140px; top: 500px; display: flex; gap: 90px; }
+  .bigstat .v { font-size: 88px; font-weight: 800; letter-spacing: -0.02em; }
+  .bigstat .l { font-size: 24px; color: var(--text-2); margin-top: 4px; }
+
+  #intro .cal { position: absolute; left: 140px; top: 830px; }
+  #intro .cal-l { position: absolute; left: 140px; top: 796px; font-size: 18px; color: var(--text-2);
+                  letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+  /* TIMELINE */
+  #tl-head-title { position: absolute; left: 56px; top: 34px; font-size: 22px; color: var(--text-2);
+                   letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+  #tl-month { position: absolute; left: 52px; top: 62px; font-size: 76px; font-weight: 800;
+              letter-spacing: -0.02em; white-space: nowrap; }
+  #tl-strip { position: absolute; left: 720px; top: 70px; width: 1144px; height: 70px; }
+  #tl-strip .tick { position: absolute; top: 38px; font-size: 16px; color: var(--text-3);
+                    transform: translateX(-50%); }
+  #tl-strip .rail { position: absolute; left: 0; right: 0; top: 18px; height: 6px; border-radius: 3px;
+                    background: var(--line); }
+  #tl-strip .fill { position: absolute; left: 0; top: 18px; height: 6px; border-radius: 3px;
+                    background: var(--accent); }
+  #tl-strip .knob { position: absolute; top: 11px; width: 20px; height: 20px; border-radius: 50%;
+                    background: var(--accent); border: 3px solid var(--bg); transform: translateX(-50%); }
+
+  #bars { left: 56px; top: 170px; width: 1100px; height: 590px; overflow: hidden; }
+  #bars .legend { position: absolute; right: 24px; top: 18px; display: flex; gap: 22px; }
+  .bar-row { position: absolute; left: 24px; height: 46px; width: 1052px; }
+  .bar-row .name { position: absolute; left: 0; top: 0; width: 300px; height: 46px; display: flex;
+                   align-items: center; justify-content: flex-end; font-size: 21px; font-weight: 600;
+                   text-align: right; white-space: nowrap; overflow: hidden; }
+  .bar-row .bar { position: absolute; left: 316px; top: 7px; height: 32px; border-radius: 0 6px 6px 0; }
+  .bar-row .val { position: absolute; top: 0; height: 46px; display: flex; align-items: center;
+                  font-size: 20px; font-weight: 600; white-space: nowrap; }
+  .bar-row .val small { font-weight: 400; color: var(--text-3); font-size: 16px; margin-left: 10px; }
+
+  #cum { left: 56px; top: 780px; width: 540px; height: 250px; }
+  #cum svg { position: absolute; left: 24px; top: 58px; }
+  #cum .readout { position: absolute; right: 24px; top: 14px; font-size: 34px; font-weight: 800; }
+  #cum .readout small { font-size: 18px; color: var(--text-2); font-weight: 400; margin-left: 8px; }
+
+  #kpis { left: 1180px; top: 170px; width: 684px; height: 250px; }
+  .kpi { position: absolute; width: 318px; height: 96px; }
+  .kpi .v { font-size: 46px; font-weight: 800; letter-spacing: -0.01em; }
+  .kpi .l { font-size: 17px; color: var(--text-2); margin-top: -2px; }
+
+  #rhythm { left: 1180px; top: 440px; width: 684px; height: 200px; }
+  #rhythm .peak { position: absolute; right: 24px; top: 16px; font-size: 18px; color: var(--text-2); }
+
+  #apps { left: 1180px; top: 660px; width: 684px; height: 370px; }
+  #apps .src { position: absolute; left: 24px; top: 44px; font-size: 15px; color: var(--text-3); }
+  #apps .stack { position: absolute; left: 24px; top: 74px; width: 636px; height: 26px; }
+  #apps .seg { position: absolute; top: 0; height: 26px; }
+  .app-row { position: absolute; left: 24px; width: 636px; height: 32px; font-size: 19px; }
+  .app-row .lab { position: absolute; left: 0; top: 4px; display: flex; gap: 10px; align-items: center; }
+  .app-row .lab i { width: 12px; height: 12px; border-radius: 3px; }
+  .app-row .pct { position: absolute; right: 0; top: 4px; font-weight: 700; }
+
+  #np { left: 616px; top: 780px; width: 540px; height: 250px; overflow: hidden; }
+  .card { position: absolute; left: 0; top: 0; width: 540px; height: 250px; }
+  .card .thumb { position: absolute; left: 24px; top: 62px; width: 236px; height: 164px; border-radius: 10px;
+                 background: #0b0c0f center top / cover no-repeat; border: 1px solid var(--line); }
+  .card .nothumb { display: flex; align-items: center; justify-content: center; font-size: 64px;
+                   font-weight: 800; color: #0f1115; }
+  .card .body { position: absolute; left: 280px; top: 60px; right: 20px; }
+  .card .tag { font-size: 14px; letter-spacing: .14em; font-weight: 700; }
+  .card .t { font-size: 25px; font-weight: 700; margin-top: 4px; line-height: 1.15; max-height: 58px;
+             overflow: hidden; }
+  .card .d { font-size: 16px; color: var(--text-2); margin-top: 8px; line-height: 1.3; max-height: 84px;
+             overflow: hidden; }
+
+  /* PC */
+  #pc h2, #outro h2, #showcase-title { position: absolute; left: 56px; top: 44px; font-size: 54px;
+                                       font-weight: 800; letter-spacing: -0.02em; }
+  #pc .sub { position: absolute; left: 58px; top: 116px; font-size: 22px; color: var(--text-2); }
+  #pc-months { left: 56px; top: 180px; width: 1080px; height: 840px; }
+  #pc-apps { left: 1160px; top: 180px; width: 704px; height: 840px; }
+  #pc-apps .src, #pc-months .src { position: absolute; left: 24px; bottom: 16px; font-size: 15px;
+                                    color: var(--text-3); right: 24px; }
+
+  /* SHOWCASE */
+  .show { position: absolute; inset: 0; opacity: 0; }
+  .browser { position: absolute; left: 56px; top: 90px; width: 1180px; height: 900px; border-radius: 16px;
+             overflow: hidden; background: #0b0c0f; border: 1px solid #3a404c;
+             box-shadow: 0 30px 90px rgba(0,0,0,.6); }
+  .browser .chrome { height: 44px; background: #20242c; display: flex; align-items: center; gap: 9px;
+                     padding-left: 18px; }
+  .browser .chrome i { width: 13px; height: 13px; border-radius: 50%; background: #3a404c; }
+  .browser .chrome .url { margin-left: 18px; height: 28px; flex: 1; margin-right: 18px; border-radius: 7px;
+                          background: #15181d; color: var(--text-2); font-size: 15px; display: flex;
+                          align-items: center; padding-left: 14px; overflow: hidden; white-space: nowrap; }
+  .browser .view { position: absolute; left: 0; top: 44px; right: 0; bottom: 0; overflow: hidden; }
+  .browser img { position: absolute; left: 0; top: 0; width: 100%; }
+  .show .info { position: absolute; left: 1290px; top: 130px; width: 580px; }
+  .show .info .tag { font-size: 18px; letter-spacing: .2em; font-weight: 700; color: var(--accent); }
+  .show .info h3 { font-size: 60px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.04;
+                   margin-top: 14px; }
+  .show .info p { font-size: 25px; color: var(--text-2); margin-top: 22px; line-height: 1.4; }
+  .show .info .facts { margin-top: 44px; display: grid; grid-template-columns: 1fr 1fr; gap: 28px 20px; }
+  .show .info .facts .v { font-size: 40px; font-weight: 800; }
+  .show .info .facts .l { font-size: 17px; color: var(--text-2); }
+
+  /* OUTRO */
+  #outro .sub { position: absolute; left: 58px; top: 116px; font-size: 22px; color: var(--text-2); }
+  #o-stats { position: absolute; left: 56px; top: 180px; width: 1808px; display: flex; gap: 0; }
+  #o-stats .bigstat { flex: 1; }
+  #o-stats .bigstat .v { font-size: 70px; }
+  #o-top { left: 56px; top: 380px; width: 1100px; height: 650px; }
+  #o-clients { left: 1180px; top: 380px; width: 684px; height: 300px; }
+  #o-facts { left: 1180px; top: 700px; width: 684px; height: 330px; }
+  .fact { position: absolute; left: 24px; right: 24px; height: 60px; display: flex;
+          justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--line); }
+  .fact .l { font-size: 20px; color: var(--text-2); }
+  .fact .v { font-size: 30px; font-weight: 800; }
+
+  #hud { position: fixed; right: 14px; bottom: 12px; font: 13px system-ui; color: #777; z-index: 99;
+         background: rgba(0,0,0,.6); padding: 6px 10px; border-radius: 8px; }
+  body.capture #hud { display: none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud">spacja: pauza · ←/→: przewiń · R: od początku · F: pełny ekran</div>
+<script>
+const DATA = /*__DATA__*/null;
+</script>
+<script>
+(() => {
+"use strict";
+const W = 1920, H = 1080;
+const stage = document.getElementById("stage");
+const PALETTE = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+const OTHER = "#5b606b";
+const MONTHS_PL = ["Styczeń","Luty","Marzec","Kwiecień","Maj","Czerwiec","Lipiec","Sierpień","Wrzesień",
+                   "Październik","Listopad","Grudzień"];
+const MONTHS_SHORT = ["sty","lut","mar","kwi","maj","cze","lip","sie","wrz","paź","lis","gru"];
+const MONTHS_GEN = ["stycznia","lutego","marca","kwietnia","maja","czerwca","lipca","sierpnia","września",
+                    "października","listopada","grudnia"];
+
+// ── helpers ────────────────────────────────────────────────────────────────
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+function el(tag, cls, parent, html) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (html != null) e.innerHTML = html;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function svgEl(tag, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function fmtTok(n) {
+  n = Math.max(0, n);
+  const f = (x, d) => x.toFixed(d).replace(".", ",");
+  if (n >= 1e9) return f(n / 1e9, n >= 1e10 ? 0 : 1) + " mld";
+  if (n >= 1e6) return f(n / 1e6, n >= 1e8 ? 0 : 1) + " mln";
+  if (n >= 1e3) return f(n / 1e3, 0) + " tys.";
+  return String(Math.round(n));
+}
+const fmtInt = n => Math.round(n).toLocaleString("pl-PL");
+function fmtHM(min) {
+  min = Math.max(0, Math.round(min));
+  const h = Math.floor(min / 60), m = min % 60;
+  return h ? (m ? `${h} h ${m} min` : `${h} h`) : `${m} min`;
+}
+const fmtH = min => fmtInt(min / 60) + " h";
+const monthLabel = m => MONTHS_PL[+m.slice(5) - 1] + " " + m.slice(0, 4);
+const monthShort = m => MONTHS_SHORT[+m.slice(5) - 1];
+function dateLong(d) { return `${+d.slice(8)} ${MONTHS_GEN[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`; }
+function monthsBetween(a, b) {
+  return `${MONTHS_SHORT[+a.slice(5, 7) - 1]} ${a.slice(0, 4)} – ${MONTHS_SHORT[+b.slice(5, 7) - 1]} ${b.slice(0, 4)}`;
+}
+
+// ── data prep ──────────────────────────────────────────────────────────────
+const D = DATA;
+const months = D.months;
+const NM = months.length;
+const MS = D.month_stats;
+const projects = D.projects.filter(p => !p.hidden);
+const hiddenTok = D.projects.filter(p => p.hidden);
+
+// klienci: kolor przypisany do klienta (stała kolejność: Własne, Creto, Automatyczni, reszta wg tokenów)
+const clientTok = {};
+for (const p of projects) clientTok[p.client] = (clientTok[p.client] || 0) + p.tokens;
+const fixedOrder = ["Własne", "Creto", "Automatyczni"];
+const clientList = [...fixedOrder.filter(c => clientTok[c] != null),
+  ...Object.keys(clientTok).filter(c => !fixedOrder.includes(c)).sort((a, b) => clientTok[b] - clientTok[a])];
+const clientColor = {};
+clientList.forEach((c, i) => clientColor[c] = i < PALETTE.length ? PALETTE[i] : OTHER);
+
+// wartości per projekt per miesiąc
+for (const p of projects) {
+  p.v = months.map(m => p.by_month[m] || 0);
+  p.cum = []; let acc = 0;
+  for (const v of p.v) { acc += v; p.cum.push(acc); }
+  p.firstMonth = p.first.slice(0, 7);
+  p.mi0 = months.indexOf(p.firstMonth);
+  p.color = clientColor[p.client] || OTHER;
+}
+const TOPN = 10;
+const rankByMonth = months.map((m, i) => {
+  const r = {};
+  projects.filter(p => p.v[i] > 0).sort((a, b) => b.v[i] - a.v[i]).forEach((p, k) => r[p.key] = k);
+  return r;
+});
+
+// aplikacje: ActivityWatch (komputer) albo ekosystem narzędzi Claude
+const pc = D.pc || null;
+let appsSource, appsByMonth;
+if (pc && pc.apps_months && Object.values(pc.apps_months).some(o => Object.keys(o).length)) {
+  appsSource = "Aplikacje na komputerze · " + (pc.apps_source || "ActivityWatch");
+  appsByMonth = months.map(m => pc.apps_months[m] || {});
+} else {
+  appsSource = "Programy i usługi, z którymi pracował Claude (narzędzia, MCP, terminal)";
+  appsByMonth = MS.map(s => s.tools || {});
+}
+const GENERIC = new Set(["Edycja kodu", "Analiza kodu", "Subagenci"]);
+if (!appsSource.startsWith("Aplikacje")) appsByMonth = appsByMonth.map(o => Object.fromEntries(Object.entries(o).filter(([k]) => !GENERIC.has(k))));
+const appTotals = {};
+appsByMonth.forEach(o => { for (const k in o) appTotals[k] = (appTotals[k] || 0) + o[k]; });
+const appKeys = Object.keys(appTotals).sort((a, b) => appTotals[b] - appTotals[a]).slice(0, 6);
+const appColor = {}; appKeys.forEach((k, i) => appColor[k] = PALETTE[i]);
+const appShares = appsByMonth.map(o => {
+  const tot = Object.values(o).reduce((a, b) => a + b, 0) || 1;
+  const r = {}; let rest = tot;
+  for (const k of appKeys) { r[k] = (o[k] || 0) / tot; rest -= (o[k] || 0); }
+  r.__other = Math.max(0, rest) / tot;
+  return r;
+});
+
+// dzienne skumulowane sesje
+const daily = D.daily;
+const cumSessions = []; { let a = 0; for (const d of daily) { a += d.s; cumSessions.push(a); } }
+const cumMinutes = []; { let a = 0; for (const d of daily) { a += d.min; cumMinutes.push(a); } }
+const monthDayIdx = months.map(m => daily.findIndex(d => d.d.startsWith(m)));
+const monthDayEnd = months.map((m, i) => (i + 1 < NM ? monthDayIdx[i + 1] : daily.length));
+
+const shotProjects = projects.filter(p => p.shot).sort((a, b) => b.tokens - a.tokens).slice(0, 8);
+
+// ── timeline of scenes ─────────────────────────────────────────────────────
+const MONTH_DUR = clamp(56 / Math.max(1, NM), 2.6, 4.6);
+const SCENES = [];
+let T = 0;
+function addScene(id, dur) { SCENES.push({ id, start: T, dur }); T += dur; }
+addScene("intro", 5.5);
+addScene("timeline", NM * MONTH_DUR + 1.2);
+const hasPc = !!(pc && ((pc.pc_months_min && Object.keys(pc.pc_months_min).length) || (pc.apps_total && pc.apps_total.length)));
+if (hasPc) addScene("pc", 8);
+if (shotProjects.length) addScene("showcase", 1.6 + shotProjects.length * 4.2);
+addScene("outro", 10);
+const DURATION = T;
+const FADE = 0.6;
+
+// ── build DOM ──────────────────────────────────────────────────────────────
+if (D.meta.demo) el("div", "demo-badge", stage, "DANE DEMO — uruchom <b>tost recap all</b> na swoim komputerze");
+const sceneEls = {};
+for (const s of SCENES) { sceneEls[s.id] = el("div", "scene", stage); sceneEls[s.id].id = s.id; }
+
+// INTRO
+const intro = sceneEls.intro;
+const tot = D.totals;
+el("div", "kicker", intro, esc(D.meta.owner ? D.meta.owner + " · Claude Code" : "Claude Code · podsumowanie"));
+const introH1 = el("h1", "", intro, esc(D.meta.title || "Rok z Claude Code"));
+const introRange = el("div", "range", intro, `${dateLong(D.meta.from)} — ${dateLong(D.meta.to)}`);
+const introStats = el("div", "stats", intro);
+const introVals = [
+  ["sesji", tot.sessions, fmtInt],
+  ["godzin pracy z Claude", tot.minutes / 60, fmtInt],
+  ["tokenów", tot.tokens, fmtTok],
+  ["projektów", projects.length, fmtInt],
+].map(([l, v, f]) => {
+  const b = el("div", "bigstat", introStats);
+  const ve = el("div", "v num", b, "0"); el("div", "l", b, l);
+  return { el: b, ve, v, f };
+});
+
+// kalendarz aktywności (tydzień = kolumna, pon–nd = wiersze)
+el("div", "cal-l", intro, "Każdy dzień roku — minuty pracy z Claude");
+const CELL = 24, GAP = 4;
+const firstDow = (new Date(daily[0].d + "T12:00:00").getDay() + 6) % 7;
+const nWeeks = Math.ceil((daily.length + firstDow) / 7);
+const cellPx = Math.min(CELL, Math.floor((1640 - nWeeks * GAP) / nWeeks));
+const calSvg = svgEl("svg", { width: nWeeks * (cellPx + GAP), height: 7 * (cellPx + GAP) }, intro);
+calSvg.setAttribute("class", "cal");
+const SEQ = ["#1d2128", "#1b3a63", "#1757ac", "#2370cd", "#338ced", "#6aabf1", "#b6d5f8"];
+const minsSorted = daily.map(d => d.min).filter(v => v > 0).sort((a, b) => a - b);
+const q = p => minsSorted.length ? minsSorted[Math.min(minsSorted.length - 1, Math.floor(p * minsSorted.length))] : 1;
+const qs = [q(.2), q(.4), q(.6), q(.8), q(.95)];
+const calCells = daily.map((d, i) => {
+  const k = i + firstDow;
+  const lvl = d.min <= 0 ? 0 : 1 + qs.filter(v => d.min > v).length;
+  return { r: svgEl("rect", { x: Math.floor(k / 7) * (cellPx + GAP), y: (k % 7) * (cellPx + GAP),
+    width: cellPx, height: cellPx, rx: 4, fill: SEQ[0] }, calSvg), lvl };
+});
+
+// TIMELINE
+const tl = sceneEls.timeline;
+el("div", "", tl, esc(D.meta.title || "Rok z Claude Code")).id = "tl-head-title";
+const tlMonth = el("div", "", tl); tlMonth.id = "tl-month";
+const strip = el("div", "", tl); strip.id = "tl-strip";
+el("div", "rail", strip); const stripFill = el("div", "fill", strip); const stripKnob = el("div", "knob", strip);
+months.forEach((m, i) => {
+  const t = el("div", "tick", strip, monthShort(m) + (m.endsWith("-01") || i === 0 ? " " + m.slice(2, 4) : ""));
+  t.style.left = ((i + .5) / NM * 100) + "%";
+});
+
+const barsP = el("div", "panel", tl); barsP.id = "bars";
+el("div", "ptitle", barsP, "Tokeny w miesiącu — wg projektu");
+const legend = el("div", "legend", barsP);
+for (const c of clientList.slice(0, 6)) el("span", "chip", legend, `<i style="background:${clientColor[c]}"></i>${esc(c)}`);
+const BAR_TOP = 70, ROW_H = 51, BAR_MAX = 470;
+const barRows = {};
+for (const p of projects) {
+  const r = el("div", "bar-row", barsP);
+  const n = el("div", "name", r, esc(p.name));
+  const b = el("div", "bar", r); b.style.background = p.color;
+  const v = el("div", "val num", r);
+  r.style.opacity = 0;
+  barRows[p.key] = { r, n, b, v };
+}
+
+const cumP = el("div", "panel", tl); cumP.id = "cum";
+el("div", "ptitle", cumP, "Sesje narastająco");
+const cumRead = el("div", "readout num", cumP);
+const CW = 492, CH = 170;
+const cumSvg = svgEl("svg", { width: CW, height: CH }, cumP);
+const maxCum = Math.max(1, cumSessions[cumSessions.length - 1] || 1);
+const maxDay = Math.max(1, ...daily.map(d => d.s));
+// tło: siatka miesięcy
+months.forEach((m, i) => {
+  const x = (monthDayIdx[i] / daily.length) * CW;
+  svgEl("line", { x1: x, x2: x, y1: 0, y2: CH, stroke: "#2a2f38", "stroke-width": 1 }, cumSvg);
+});
+const dayBars = svgEl("g", {}, cumSvg);
+const bw = CW / daily.length;
+const dayRects = daily.map((d, i) => svgEl("rect", {
+  x: i * bw, width: Math.max(1, bw - (bw > 3 ? 1 : 0)), y: CH, height: 0, fill: "#2a3b55" }, dayBars));
+const cumPath = svgEl("path", { fill: "rgba(51,140,237,.18)", stroke: "none" }, cumSvg);
+const cumLine = svgEl("path", { fill: "none", stroke: "#338ced", "stroke-width": 2.5,
+  "stroke-linejoin": "round" }, cumSvg);
+const cumDot = svgEl("circle", { r: 6, fill: "#338ced", stroke: "#171a20", "stroke-width": 2 }, cumSvg);
+
+const kpiP = el("div", "panel", tl); kpiP.id = "kpis";
+const kpiDefs = [
+  ["Sesji łącznie", 24, 22], ["Godzin z Claude łącznie", 350, 22],
+  ["Śr. dziennie (aktywne dni)", 24, 136], ["Sesji na aktywny dzień", 350, 136],
+];
+const kpis = kpiDefs.map(([l, x, y]) => {
+  const k = el("div", "kpi", kpiP); k.style.left = x + "px"; k.style.top = y + "px";
+  const v = el("div", "v num", k, "0"); el("div", "l", k, l); return v;
+});
+
+const rhP = el("div", "panel", tl); rhP.id = "rhythm";
+el("div", "ptitle", rhP, "Rytm doby — kiedy pracuję");
+const rhPeak = el("div", "peak", rhP);
+const RW = 636, RH = 110;
+const rhSvg = svgEl("svg", { width: RW, height: RH + 26 }, rhP);
+rhSvg.style.overflow = "visible"; rhSvg.style.position = "absolute"; rhSvg.style.left = "24px"; rhSvg.style.top = "56px";
+const rhBars = [];
+for (let h = 0; h < 24; h++) {
+  const w = RW / 24;
+  rhBars.push(svgEl("rect", { x: h * w + 2, width: w - 4, y: RH, height: 0, rx: 3, fill: "#338ced" }, rhSvg));
+  if (h % 3 === 0) { const t = svgEl("text", { x: h * w + w / 2, y: RH + 20, "text-anchor": "middle",
+    fill: "#6f7480", "font-size": 14 }, rhSvg); t.textContent = h + ":00"; }
+}
+
+const apP = el("div", "panel", tl); apP.id = "apps";
+el("div", "ptitle", apP, "Narzędzia i aplikacje w miesiącu");
+el("div", "src", apP, esc(appsSource));
+const stack = el("div", "stack", apP);
+const segs = [...appKeys, "__other"].map(k => {
+  const s = el("div", "seg", stack); s.style.background = k === "__other" ? OTHER : appColor[k]; return s;
+});
+const appRows = [...appKeys, "__other"].map((k, i) => {
+  const r = el("div", "app-row", apP); r.style.top = (122 + i * 34) + "px";
+  const lab = el("div", "lab", r, `<i style="background:${k === "__other" ? OTHER : appColor[k]}"></i>${esc(k === "__other" ? "Pozostałe" : k)}`);
+  const pct = el("div", "pct num", r); return pct;
+});
+
+const npP = el("div", "panel", tl); npP.id = "np";
+const npTitle = el("div", "ptitle", npP, "");
+const cardEls = {};
+for (const p of projects) {
+  const c = el("div", "card", npP);
+  const th = el("div", "thumb" + (p.shot ? "" : " nothumb"), c);
+  if (p.shot) th.style.backgroundImage = `url("${p.shot}")`;
+  else { th.style.background = p.color; th.textContent = (p.name || "?").trim().charAt(0).toUpperCase(); }
+  const b = el("div", "body", c);
+  const tag = el("div", "tag", b, esc(p.client).toUpperCase()); tag.style.color = p.color;
+  el("div", "t", b, esc(p.name));
+  el("div", "d", b, esc(p.description || ""));
+  c.style.opacity = 0;
+  cardEls[p.key] = c;
+}
+// co pokazać w miesiącu: nowe projekty (max 3) albo główny projekt miesiąca
+const cardsByMonth = months.map((m, i) => {
+  const fresh = projects.filter(p => p.mi0 === i).sort((a, b) => b.tokens - a.tokens).slice(0, 3);
+  if (fresh.length) return { title: fresh.length > 1 ? `Nowe projekty (${fresh.length})` : "Nowy projekt", list: fresh };
+  const top = projects.filter(p => p.v[i] > 0).sort((a, b) => b.v[i] - a.v[i]).slice(0, 1);
+  return { title: "Główny projekt miesiąca", list: top };
+});
+
+// PC
+let pcRefs = null;
+if (hasPc) {
+  const s = sceneEls.pc;
+  el("h2", "", s, "Poza Claude: czas przy komputerze");
+  const pcTotalMin = Object.values(pc.pc_months_min || {}).reduce((a, b) => a + b, 0);
+  el("div", "sub", s, pcTotalMin ? `Komputer aktywny łącznie ok. ${fmtInt(pcTotalMin / 60)} h w badanym okresie`
+    : "Udział aplikacji w czasie pracy");
+  const mp = el("div", "panel", s); mp.id = "pc-months";
+  el("div", "ptitle", mp, "Godziny przy komputerze vs z Claude — miesięcznie");
+  const pw = 1032, ph = 640;
+  const svg = svgEl("svg", { width: pw, height: ph + 40 }, mp);
+  svg.style.position = "absolute"; svg.style.left = "24px"; svg.style.top = "100px";
+  const pcm = months.map(m => (pc.pc_months_min || {})[m] || 0);
+  const clm = MS.map(x => x.minutes);
+  const mx = Math.max(1, ...pcm, ...clm);
+  const lg = el("div", "legend", mp); lg.style.cssText = "position:absolute;right:24px;top:18px;display:flex;gap:22px";
+  el("span", "chip", lg, `<i style="background:#5b606b"></i>Komputer włączony`);
+  el("span", "chip", lg, `<i style="background:#338ced"></i>Praca z Claude`);
+  const gw = pw / NM;
+  const bars = months.map((m, i) => {
+    const a = svgEl("rect", { x: i * gw + gw * .14, width: gw * .34, y: ph, height: 0, rx: 4, fill: "#5b606b" }, svg);
+    const b = svgEl("rect", { x: i * gw + gw * .52, width: gw * .34, y: ph, height: 0, rx: 4, fill: "#338ced" }, svg);
+    const t = svgEl("text", { x: i * gw + gw / 2, y: ph + 26, "text-anchor": "middle", fill: "#9c9c9c",
+      "font-size": 16 }, svg); t.textContent = monthShort(m);
+    const va = svgEl("text", { x: i * gw + gw * .31, y: ph, "text-anchor": "middle", fill: "#9c9c9c",
+      "font-size": 13 }, svg);
+    const vb = svgEl("text", { x: i * gw + gw * .69, y: ph, "text-anchor": "middle", fill: "#efefef",
+      "font-size": 13 }, svg);
+    return { a, b, va, vb, ha: pcm[i] / mx * (ph - 30), hb: clm[i] / mx * (ph - 30), pa: pcm[i], pb: clm[i] };
+  });
+  el("div", "src", mp, esc((pc.power_source || "Brak danych o włączeniu komputera") +
+    (pc.power_from ? ` · dane od ${dateLong(pc.power_from)}` : "")));
+  const ap = el("div", "panel", s); ap.id = "pc-apps";
+  el("div", "ptitle", ap, "Najczęściej używane aplikacje");
+  const at = (pc.apps_total || []).slice(0, 10);
+  const atSum = (pc.apps_total || []).reduce((a, b) => a + b[1], 0) || 1;
+  const rows = at.map(([name, v], i) => {
+    const r = el("div", "", ap); r.style.cssText = `position:absolute;left:24px;right:24px;top:${84 + i * 70}px;height:60px`;
+    el("div", "", r, esc(name)).style.cssText = "font-size:22px;font-weight:600";
+    const pct = el("div", "num", r); pct.style.cssText = "position:absolute;right:0;top:0;font-size:22px;font-weight:700";
+    const track = el("div", "", r); track.style.cssText = "position:absolute;left:0;right:0;top:36px;height:12px;border-radius:6px;background:#2a2f38";
+    const fill = el("div", "", track); fill.style.cssText = `position:absolute;left:0;top:0;height:12px;border-radius:0 6px 6px 0;background:#338ced`;
+    return { pct, fill, share: v / atSum, hours: v / 60 };
+  });
+  el("div", "src", ap, esc(pc.apps_source || ""));
+  pcRefs = { bars, rows };
+}
+
+// SHOWCASE
+let showRefs = [];
+if (shotProjects.length) {
+  const s = sceneEls.showcase;
+  const title = el("div", "", s, "Co powstało"); title.id = "showcase-title";
+  showRefs = shotProjects.map(p => {
+    const w = el("div", "show", s);
+    const br = el("div", "browser", w);
+    const ch = el("div", "chrome", br, "<i></i><i></i><i></i>");
+    el("div", "url", ch, esc(/^https?:/.test(p.url || "") ? p.url : p.name));
+    const view = el("div", "view", br);
+    const img = el("img", "", view); img.src = p.shot;
+    const info = el("div", "info", w);
+    el("div", "tag", info, esc(p.client).toUpperCase()).style.color = p.color;
+    el("h3", "", info, esc(p.name));
+    if (p.description) el("p", "", info, esc(p.description));
+    const facts = el("div", "facts", info);
+    const commits = Object.values(p.commits || {}).reduce((a, b) => a + b, 0);
+    const f = [[monthsBetween(p.first, p.last), "okres pracy"], [fmtTok(p.tokens), "tokenów"],
+               [fmtInt(p.sessions), "sesji"], [fmtH(p.minutes), "aktywnej pracy"]];
+    if (commits) f.push([fmtInt(commits), "commitów"]);
+    for (const [v, l] of f) { const d = el("div", "", facts); el("div", "v num", d, esc(v)).style.fontSize = v.length > 14 ? "28px" : ""; el("div", "l", d, l); }
+    return { w, img, view, ratio: p.shot_ratio || 1.6 };
+  });
+}
+
+// OUTRO
+const o = sceneEls.outro;
+el("h2", "", o, "Podsumowanie");
+el("div", "sub", o, `${dateLong(D.meta.from)} — ${dateLong(D.meta.to)}`);
+const oStats = el("div", "", o); oStats.id = "o-stats";
+const oVals = [
+  ["sesji", tot.sessions, fmtInt], ["godzin z Claude", tot.minutes / 60, fmtInt],
+  ["aktywnych dni", tot.active_days, fmtInt], ["tokenów", tot.tokens, fmtTok],
+  ...(tot.commits ? [["commitów", tot.commits, fmtInt]] : [["projektów", projects.length, fmtInt]]),
+].map(([l, v, f]) => { const b = el("div", "bigstat", oStats); const ve = el("div", "v num", b); el("div", "l", b, l); return { ve, v, f }; });
+const oTop = el("div", "panel", o); oTop.id = "o-top";
+el("div", "ptitle", oTop, "Najwięcej pracy — cały okres (tokeny)");
+const top8 = [...projects].sort((a, b) => b.tokens - a.tokens).slice(0, 9);
+const topMax = Math.max(1, ...top8.map(p => p.tokens));
+const oBars = top8.map((p, i) => {
+  const r = el("div", "bar-row", oTop); r.style.top = (70 + i * 62) + "px";
+  el("div", "name", r, esc(p.name));
+  const b = el("div", "bar", r); b.style.background = p.color;
+  const v = el("div", "val num", r);
+  return { b, v, p };
+});
+const oCl = el("div", "panel", o); oCl.id = "o-clients";
+el("div", "ptitle", oCl, "Dla kogo — udział tokenów");
+const clTot = clientList.reduce((a, c) => a + clientTok[c], 0) || 1;
+const clStack = el("div", "", oCl); clStack.style.cssText = "position:absolute;left:24px;top:70px;width:636px;height:34px";
+let acc = 0;
+const clSegs = clientList.map(c => {
+  const sgm = el("div", "", clStack); const w = clientTok[c] / clTot;
+  sgm.style.cssText = `position:absolute;top:0;height:34px;background:${clientColor[c]};left:${acc * 100}%;width:0`;
+  const out = { sgm, w, x: acc }; acc += w; return out;
+});
+clientList.slice(0, 5).forEach((c, i) => {
+  const r = el("div", "app-row", oCl); r.style.top = (122 + i * 34) + "px";
+  el("div", "lab", r, `<i style="background:${clientColor[c]}"></i>${esc(c)}`);
+  el("div", "pct num", r, Math.round(clientTok[c] / clTot * 100) + "%");
+});
+const oF = el("div", "panel", o); oF.id = "o-facts";
+el("div", "ptitle", oF, "Ciekawostki");
+const busiest = MS.reduce((a, b) => (b.minutes > a.minutes ? b : a), MS[0]);
+const topTool = appKeys.find(k => !GENERIC.has(k) && k !== "Terminal") || appKeys[0];
+const facts = [
+  ["Najbardziej pracowity miesiąc", busiest ? monthLabel(busiest.m) : "—"],
+  ["Ulubiona godzina", `${tot.peak_hour}:00–${tot.peak_hour + 1}:00`],
+  ["Najdłuższa seria dni z rzędu", `${tot.best_streak} dni`],
+  ["Średnio na aktywny dzień", fmtHM(tot.minutes / Math.max(1, tot.active_days))],
+];
+if (topTool) facts.push([appsSource.startsWith("Aplikacje") ? "Najczęstsza aplikacja" : "Najczęściej używane przez Claude", topTool]);
+facts.forEach(([l, v], i) => {
+  const f = el("div", "fact", oF); f.style.top = (58 + i * 50) + "px";
+  el("div", "l", f, esc(l)); el("div", "v", f, esc(v));
+});
+
+// ── render(t) ──────────────────────────────────────────────────────────────
+function sceneAlpha(s, t) {
+  const lt = t - s.start;
+  if (lt < -FADE / 2 || lt > s.dur + FADE / 2) return 0;
+  const first = s === SCENES[0], last = s === SCENES[SCENES.length - 1];
+  const a = first ? 1 : seg(lt, -FADE / 2, FADE / 2);
+  const b = last ? 1 : 1 - seg(lt, s.dur - FADE / 2, s.dur + FADE / 2);
+  return Math.min(a, b);
+}
+
+function renderIntro(lt) {
+  introH1.style.transform = `translateY(${(1 - easeOut(seg(lt, 0, 1))) * 40}px)`;
+  introH1.style.opacity = seg(lt, 0, .8);
+  introRange.style.opacity = seg(lt, .4, 1.2);
+  introVals.forEach((s, i) => {
+    const k = easeOut(seg(lt, 1.0 + i * .25, 3.6 + i * .25));
+    s.el.style.opacity = seg(lt, 1 + i * .25, 1.5 + i * .25);
+    s.ve.textContent = s.f(s.v * k);
+  });
+  const shown = Math.floor(easeOut(seg(lt, .8, 4.6)) * calCells.length);
+  calCells.forEach((c, i) => c.r.setAttribute("fill", i < shown ? SEQ[c.lvl] : SEQ[0]));
+}
+
+function monthAt(lt) {
+  // pozycja w miesiącach: [0, NM); 60% czasu miesiąca stoi, 40% przejście do następnego
+  const x = clamp(lt / MONTH_DUR, 0, NM - 1e-6);
+  const mi = Math.floor(x), frac = x - mi;
+  const HOLD = .55;
+  const f = mi < NM - 1 ? ease(seg(frac, HOLD, 1)) : 0;
+  return { mi, f, x };
+}
+
+function renderTimeline(lt) {
+  const { mi, f, x } = monthAt(lt);
+  const mj = Math.min(NM - 1, mi + 1);
+  const cur = f > .5 ? mj : mi;
+  tlMonth.textContent = monthLabel(months[cur]);
+  tlMonth.style.opacity = f > 0 ? Math.abs(f - .5) * 2 * .7 + .3 : 1;
+  const pos = clamp((mi + f + .5) / NM);
+  stripFill.style.width = (pos * 100) + "%";
+  stripKnob.style.left = (pos * 100) + "%";
+
+  // słupki
+  let maxV = 1;
+  const vals = {};
+  for (const p of projects) { vals[p.key] = lerp(p.v[mi], p.v[mj], f); }
+  const topNow = projects.filter(p => vals[p.key] > 0).sort((a, b) => vals[b.key] - vals[a.key]);
+  maxV = Math.max(1, ...topNow.slice(0, 1).map(p => vals[p.key]));
+  for (const p of projects) {
+    const R = barRows[p.key];
+    const ra = rankByMonth[mi][p.key] ?? 99, rb = rankByMonth[mj][p.key] ?? 99;
+    let ya = Math.min(ra, TOPN), yb = Math.min(rb, TOPN);
+    if (ra >= TOPN) ya = yb;          // wchodzi: pojawia się na swoim miejscu
+    if (rb >= TOPN) yb = ya;          // wychodzi: gaśnie w miejscu
+    const y = lerp(ya, yb, f);
+    const vis = lerp(ra < TOPN ? 1 : 0, rb < TOPN ? 1 : 0, f);
+    if (vis <= 0.001) { R.r.style.opacity = 0; continue; }
+    R.r.style.opacity = vis;
+    R.r.style.top = (BAR_TOP + y * ROW_H) + "px";
+    const w = Math.max(4, vals[p.key] / maxV * BAR_MAX);
+    R.b.style.width = w + "px";
+    R.v.style.left = (316 + w + 14) + "px";
+    const cumV = lerp(p.cum[mi], p.cum[mj], f);
+    R.v.innerHTML = `${fmtTok(vals[p.key])}<small>łącznie ${fmtTok(cumV)}</small>`;
+  }
+
+  // skumulowane sesje (dzień po dniu, płynnie)
+  const dayPos = lerp(monthDayIdx[mi], monthDayEnd[mi], clamp(x - mi)) ;
+  const di = clamp(Math.floor(dayPos), 0, daily.length - 1);
+  const xs = i => (i + .5) * bw;
+  const ys = v => CH - 6 - v / maxCum * (CH - 16);
+  let dLine = "";
+  for (let i = 0; i <= di; i++) dLine += (i ? "L" : "M") + xs(i).toFixed(1) + "," + ys(cumSessions[i]).toFixed(1);
+  cumLine.setAttribute("d", dLine);
+  cumPath.setAttribute("d", dLine ? dLine + `L${xs(di).toFixed(1)},${CH}L${xs(0).toFixed(1)},${CH}Z` : "");
+  cumDot.setAttribute("cx", xs(di)); cumDot.setAttribute("cy", ys(cumSessions[di]));
+  daily.forEach((d, i) => {
+    const h = i <= di ? d.s / maxDay * (CH * .45) : 0;
+    dayRects[i].setAttribute("y", CH - h); dayRects[i].setAttribute("height", h);
+  });
+  cumRead.innerHTML = `${fmtInt(cumSessions[di])}<small>sesji</small>`;
+
+  // KPI
+  const msA = MS[mi], msB = MS[mj];
+  const avgDay = s => s.active_days ? s.minutes / s.active_days : 0;
+  const spd = s => s.active_days ? s.sessions / s.active_days : 0;
+  kpis[0].textContent = fmtInt(cumSessions[di]);
+  kpis[1].textContent = fmtInt(cumMinutes[di] / 60) + " h";
+  kpis[2].textContent = fmtHM(lerp(avgDay(msA), avgDay(msB), f));
+  kpis[3].textContent = lerp(spd(msA), spd(msB), f).toFixed(1).replace(".", ",");
+
+  // rytm doby
+  const hrs = msA.hours.map((v, h) => lerp(v, msB.hours[h], f));
+  const hmax = Math.max(1, ...hrs);
+  let peak = 0;
+  hrs.forEach((v, h) => { if (v > hrs[peak]) peak = h;
+    const hh = v / hmax * RH; rhBars[h].setAttribute("y", RH - hh); rhBars[h].setAttribute("height", hh); });
+  rhBars.forEach((r, h) => r.setAttribute("fill", h === peak ? "#338ced" : "#25578f"));
+  rhPeak.textContent = hrs[peak] > 0 ? `szczyt: ${peak}:00–${peak + 1}:00` : "";
+
+  // aplikacje
+  const shA = appShares[mi], shB = appShares[mj];
+  let accx = 0;
+  [...appKeys, "__other"].forEach((k, i) => {
+    const v = lerp(shA[k] || 0, shB[k] || 0, f);
+    segs[i].style.left = (accx * 636) + "px";
+    segs[i].style.width = Math.max(0, v * 636 - 2) + "px";
+    accx += v;
+    appRows[i].textContent = Math.round(v * 100) + "%";
+  });
+
+  // karta projektu (nowe w tym miesiącu albo główny projekt)
+  const inMonth = clamp(x - mi);
+  for (const k in cardEls) cardEls[k].style.opacity = 0;
+  const cm = cardsByMonth[mi];
+  npTitle.textContent = cm.title;
+  const n = cm.list.length;
+  npTitle.style.opacity = Math.min(seg(inMonth, 0, .08), 1 - seg(inMonth, .9, 1));
+  cm.list.forEach((p, i) => {
+    const a0 = i / n * .95, a1 = (i + 1) / n * .95;
+    const vis = Math.min(seg(inMonth, a0, a0 + .07), 1 - seg(inMonth, a1 - .05, a1));
+    const c = cardEls[p.key];
+    c.style.opacity = vis;
+    c.style.transform = `translateY(${(1 - easeOut(seg(inMonth, a0, a0 + .1))) * 24}px)`;
+  });
+}
+
+function renderPc(lt) {
+  if (!pcRefs) return;
+  const k = easeOut(seg(lt, .3, 2.6));
+  for (const b of pcRefs.bars) {
+    const ph = 640;
+    b.a.setAttribute("y", ph - b.ha * k); b.a.setAttribute("height", b.ha * k);
+    b.b.setAttribute("y", ph - b.hb * k); b.b.setAttribute("height", b.hb * k);
+    b.va.setAttribute("y", ph - b.ha * k - 8); b.vb.setAttribute("y", ph - b.hb * k - 8);
+    b.va.textContent = b.pa && k > .9 ? fmtInt(b.pa / 60) : "";
+    b.vb.textContent = b.pb && k > .9 ? fmtInt(b.pb / 60) : "";
+  }
+  const maxShare = Math.max(1e-9, ...pcRefs.rows.map(r => r.share));
+  pcRefs.rows.forEach((r, i) => {
+    const kk = easeOut(seg(lt, .6 + i * .12, 2.4 + i * .12));
+    r.fill.style.width = (r.share / maxShare * 100 * kk) + "%";
+    r.pct.textContent = `${Math.round(r.share * 100 * kk)}% · ${fmtInt(r.hours * kk)} h`;
+  });
+}
+
+function renderShowcase(lt) {
+  const per = 4.2, lead = 1.6;
+  const title = document.getElementById("showcase-title");
+  title.style.opacity = 1 - seg(lt, 1.1, 1.6);
+  showRefs.forEach((s, i) => {
+    const a = lt - lead - i * per;
+    const vis = Math.min(seg(a, -.3, .3), 1 - seg(a, per - .3, per + .3));
+    s.w.style.opacity = vis;
+    if (vis <= 0) return;
+    const viewH = 856, viewW = 1180;
+    const imgH = viewW / s.ratio;
+    const scroll = Math.max(0, imgH - viewH) * ease(seg(a, .6, per - .4));
+    s.img.style.transform = `translateY(${-scroll}px)`;
+    s.w.querySelector(".info").style.transform = `translateX(${(1 - easeOut(seg(a, 0, .8))) * 60}px)`;
+  });
+}
+
+function renderOutro(lt) {
+  oVals.forEach((s, i) => { s.ve.textContent = s.f(s.v * easeOut(seg(lt, .2 + i * .1, 2.2 + i * .1))); });
+  oBars.forEach((b, i) => {
+    const k = easeOut(seg(lt, .5 + i * .08, 2.2 + i * .08));
+    const w = Math.max(4, b.p.tokens / topMax * 520 * k);
+    b.b.style.width = w + "px";
+    b.v.style.left = (316 + w + 14) + "px";
+    b.v.innerHTML = `${fmtTok(b.p.tokens * k)}<small>${esc(b.p.client)}</small>`;
+  });
+  const kc = easeOut(seg(lt, .8, 2.6));
+  clSegs.forEach(s => { s.sgm.style.left = (s.x * kc * 100) + "%"; s.sgm.style.width = `calc(${s.w * kc * 100}% - 2px)`; });
+}
+
+const RENDER = { intro: renderIntro, timeline: renderTimeline, pc: renderPc, showcase: renderShowcase, outro: renderOutro };
+
+function render(t) {
+  t = clamp(t, 0, DURATION);
+  for (const s of SCENES) {
+    const a = sceneAlpha(s, t);
+    const e = sceneEls[s.id];
+    e.style.opacity = a;
+    e.style.visibility = a > 0 ? "visible" : "hidden";
+    if (a > 0) RENDER[s.id](clamp(t - s.start, 0, s.dur));
+  }
+}
+
+// ── skalowanie + odtwarzanie ───────────────────────────────────────────────
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  stage.style.transform = `translate(${(innerWidth - W * s) / 2}px, ${(innerHeight - H * s) / 2}px) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+
+const params = new URLSearchParams(location.search);
+let playing = !params.has("capture");
+let t0 = performance.now() / 1000 - (+params.get("t") || 0);
+let pausedAt = +params.get("t") || 0;
+if (params.has("capture")) document.body.classList.add("capture");
+function now() { return playing ? performance.now() / 1000 - t0 : pausedAt; }
+function seek(t) { pausedAt = clamp(t, 0, DURATION); t0 = performance.now() / 1000 - pausedAt; render(pausedAt); }
+function toggle() { if (playing) { pausedAt = now(); playing = false; } else { t0 = performance.now() / 1000 - pausedAt; playing = true; } }
+addEventListener("keydown", e => {
+  if (e.key === " ") { toggle(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") seek(now() + 5);
+  else if (e.key === "ArrowLeft") seek(now() - 5);
+  else if (e.key === "r" || e.key === "R") seek(0);
+  else if (e.key === "f" || e.key === "F") document.documentElement.requestFullscreen?.();
+});
+stage.addEventListener("click", toggle);
+function loop() {
+  if (playing) { const t = now(); render(t); if (t >= DURATION) { playing = false; pausedAt = DURATION; } }
+  requestAnimationFrame(loop);
+}
+render(now());
+requestAnimationFrame(loop);
+window.RECAP = { duration: DURATION, seek: t => { playing = false; pausedAt = t; render(t); }, scenes: SCENES };
+})();
+</script>
+</body>
+</html>

@@ -58,6 +58,7 @@ Całość działa lokalnie. Żadnych API-keyów (użytkownik ma Claude Max, nie 
 | `taryfa.py` | Burn-rate detektor tokenów: 7-dniowy baseline godziny doby + ratio + z-score (MAD) → ZIELONA/ŻÓŁTA/POMARAŃCZOWA/CZERWONA |
 | `taryfa_notion.py` | Sync kubełków godzinowych do bazy Notion "Taryfa" (auto-create pod parent page) |
 | `taryfa_thresholds.toml` | Progi ratio/z-score + długość baselinu (edytowalne bez kodu) |
+| `recap/` | `tost recap` — film/animacja „Rok z Claude Code” (JSONL + Notion + git + Windows → HTML → MP4), opis w RECAP.md |
 | `sound.py` | Sonar — proceduralnie generowany WAV (log-sweep 800→440Hz), nieblokujące `winsound.PlaySound(SND_ASYNC)` po każdym pingu |
 
 ## Zmienne środowiskowe (cheat sheet)
@@ -151,7 +152,7 @@ Wszystko w `~/.claude/`:
 
 ## Konwencje
 
-- CLI entry point: `tost.cli:main`, subkomendy: `monitor` (domyślna), `sync`, `cc`, `holmes`, `ping`, `ping-collect`, `thc`
+- CLI entry point: `tost.cli:main`, subkomendy: `monitor` (domyślna), `sync`, `cc`, `holmes`, `ping`, `ping-collect`, `thc`, `recap`
 - **Unified launcher:** `tost-launcher.ps1` + `create-shortcut-launcher.ps1` → `TOST Launcher.lnk` (jedno menu: TOST / CC / Holmes / Ping / THC, z podmenu i pętlą powrotu)
 - Skróty pojedyncze (opcjonalne, szybki dostęp): `create-shortcut.ps1` (TOST), `create-shortcut-notion-sync.ps1` (Notion Sync), `create-shortcut-cc.ps1` (TOST+CC), `create-shortcut-holmes.ps1` (Holmes), `create-shortcut-thc.ps1` (THC)
 - Dashboard w Textual, odświeżanie co 15s
