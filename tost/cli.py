@@ -55,7 +55,16 @@ def main() -> None:
     sync_parser.add_argument("--interval", type=float, default=60.0, help="Interwał w sekundach")
     sync_parser.add_argument("--verbose", "-v", action="store_true")
 
+    # Recap — film podsumowujący
+    from tost.recap.cli import add_parser as _add_recap
+    _add_recap(subparsers)
+
     args = parser.parse_args()
+
+    if args.command == "recap":
+        from tost.recap.cli import run as run_recap
+        run_recap(args)
+        return
 
     # Ping collector
     if args.command == "ping-collect":
